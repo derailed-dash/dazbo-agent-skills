@@ -57,7 +57,7 @@ Instead of waking an expensive reasoning subagent on every single pass, or trust
 
 ## Plain-Markdown `B1–Bn` Contract & Tagging
 
-The sole shared contract is a Markdown table or bullet list of numbered binary assertions (`B1–Bn`) in `docs/SPEC.md`, `SPEC.md`, or `LOOPS.md` (with optional `--spec <path>` override):
+The sole shared contract is a Markdown table or bullet list of numbered binary assertions (`B1–Bn`) in `docs/SPEC.md`, `SPEC.md`, `LOOPS.md`, `RUBRIC.md`, `docs/RUBRIC.md`, or `harness/RUBRIC.md` (with optional `--spec <path>` override):
 
 ```markdown
 | ID | Falsifiable Condition | Verification Target |

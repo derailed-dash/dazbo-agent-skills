@@ -65,6 +65,9 @@ SPEC_SEARCH_ORDER: tuple[str, ...] = (
     "docs/SPEC.md",
     "SPEC.md",
     "LOOPS.md",
+    "RUBRIC.md",
+    "docs/RUBRIC.md",
+    "harness/RUBRIC.md",
 )
 
 _DET_TAGS = frozenset({"det", "deterministic"})
@@ -1322,7 +1325,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--spec",
         type=Path,
         default=None,
-        help="Path to SPEC.md, docs/SPEC.md, or LOOPS.md (auto-discovered if omitted).",
+        help=(
+            "Path to SPEC.md, docs/SPEC.md, LOOPS.md, RUBRIC.md, docs/RUBRIC.md, "
+            "or harness/RUBRIC.md (auto-discovered if omitted)."
+        ),
     )
     parser.add_argument(
         "--repo-root",

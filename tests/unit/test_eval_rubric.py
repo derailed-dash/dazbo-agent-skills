@@ -579,3 +579,21 @@ def test_target_first_ordering_targets_only_and_per_item_truncation_scoping(
             spec_label="SPEC.md",
         )
         assert hit.verdicts[0].status == "ESCALATE_L2_FLASH"
+
+
+def test_discover_spec_file_supports_rubric_md_variants(tmp_path: Path) -> None:
+    """Auto-discovery resolves RUBRIC.md, docs/RUBRIC.md, and harness/RUBRIC.md."""
+    harness_rubric = tmp_path / "harness" / "RUBRIC.md"
+    harness_rubric.parent.mkdir(parents=True)
+    harness_rubric.write_text("- **B1 [mech]**: Check passes\n", encoding="utf-8")
+    assert eval_rubric.discover_spec_file(tmp_path) == harness_rubric
+
+    docs_rubric = tmp_path / "docs" / "RUBRIC.md"
+    docs_rubric.parent.mkdir(parents=True)
+    docs_rubric.write_text("- **B1 [mech]**: Check passes\n", encoding="utf-8")
+    assert eval_rubric.discover_spec_file(tmp_path) == docs_rubric
+
+    root_rubric = tmp_path / "RUBRIC.md"
+    root_rubric.write_text("- **B1 [mech]**: Check passes\n", encoding="utf-8")
+    assert eval_rubric.discover_spec_file(tmp_path) == root_rubric
+
