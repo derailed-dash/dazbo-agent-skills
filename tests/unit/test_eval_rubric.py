@@ -596,4 +596,3 @@ def test_discover_spec_file_supports_rubric_md_variants(tmp_path: Path) -> None:
     root_rubric = tmp_path / "RUBRIC.md"
     root_rubric.write_text("- **B1 [mech]**: Check passes\n", encoding="utf-8")
     assert eval_rubric.discover_spec_file(tmp_path) == root_rubric
-
