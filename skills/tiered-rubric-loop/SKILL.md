@@ -116,7 +116,7 @@ Track every pass around **`Observe -> Choose -> Act -> Verify -> Record -> Stop`
    - **Tier 1**: Run deterministic checks (`make check` or repo lint + test commands). If Tier 1 fails, **stop verification immediately** and return to **Choose/Act**—do not spend tokens on Tier 1.5 or Tier 2.
    - **Tier 1.5**: Run `eval_rubric.py --json` over the spec, diff, and touched files (plus `--image` / `--pdf` for diagram/UI specs).
    - **Tier 2**: Escalate only grey-zone items immediately, or run a single final `[arch]` critic pass once Tier 1.5 reports zero `FAIL_FAST` and zero grey-zone items.
-5. **Record**: Track pass outcome, `ratchet_score` (mean `P(yes)`), and remaining failures in the conversation receipt (do not create or append to `LOOPS.md` by default; persist to disk only when requested or required by an established project convention).
+5. **Record**: Track pass outcome, `ratchet_score` (mean `P(yes)`), `min_critical_score` / `weakest_critical_id` (lowest `P(yes)` across `[arch]`/`[security]` items), and remaining failures in the conversation receipt (do not create or append to `LOOPS.md` by default; persist to disk only when requested or required by an established project convention).
 6. **Repeat or Stop**: Enforce the **Circuit Breaker Trio** before starting another pass.
 
 ---
@@ -204,7 +204,7 @@ Stop the loop whenever **any** of these three conditions triggers:
 2. **Pass Budget Exhausted**: Maximum **4–5 passes** per slice reached (**`Exhausted`**—escalate remaining blockers to the user).
 3. **2 Consecutive Non-Improving Passes**: Neither failing assertion count decreases **nor** `ratchet_score` (mean `P(yes)` across evaluated `B1`–`Bn` items) improves across two consecutive passes (**`No progress`**—escalate to the user rather than spinning).
 
-Tracking the continuous `ratchet_score` avoids premature stalls when a pass genuinely moves an assertion from e.g. `P(yes) = 0.25` to `0.82` while still short of `0.90`, and catches silent regressions immediately.
+Tracking the continuous `ratchet_score` avoids premature stalls when a pass genuinely moves an assertion from e.g. `P(yes) = 0.25` to `0.82` while still short of `0.90`. Always check `min_critical_score` (`weakest_critical_id`) alongside the mean: a pass only advances the ratchet cleanly if critical `[arch]`/`[security]` assertions did not regress (e.g. a previously `PROVISIONAL_ARCH_PASS` row dropping below `0.90`, or `min_critical_score` sliding backwards while easier `[docs]`/`[mech]` scores rise). When a critical assertion regresses, revert or fix `weakest_critical_id` first instead of building on top of a broken baseline.
 
 ---
 
@@ -219,7 +219,7 @@ Return completed run receipts concisely in the conversation (persist to disk onl
 - **Spec**: [docs/SPEC.md] (`B1`–`Bn`)
 - **Passes**: [N / 5] | **Outcome**: `Success` | `Exhausted` | `No progress` | `Blocked`
 - **Tier 1**: `make check` -> PASS
-- **Tier 1.5 Ratchet (`gemini-decision-1`)**: `0.58 -> 0.94 -> 0.98` (skipped `[det]`: `B1`)
+- **Tier 1.5 Ratchet (`gemini-decision-1`)**: `0.58 -> 0.94 -> 0.98` | **Min Critical `[arch]`**: `0.92 (B3) -> 0.96 (B3)` (skipped `[det]`: `B1`)
 - **Tier 2 (`Model: "inherit"`)**: Verified `[arch]` IDs `B3` -> PASS
 - **Remaining / Escalation**: None (or exact failing `Bi` + file:line)
 ```

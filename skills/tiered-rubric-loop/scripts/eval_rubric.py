@@ -25,7 +25,8 @@ Value:
        Tier 2 review before declaring success.
     4. Supports both working-tree loops and branch/PR gating (`--base`,
        `--git-range`), auto-attaches repo-relative target files safely, and
-       computes a continuous mean `P(yes)` `ratchet_score`.
+       computes both a continuous mean `P(yes)` `ratchet_score` and the
+       weakest critical `[arch]` score (`min_critical_score`) separately.
 
 Mechanics:
     1. Discovers and parses `B1`-`Bn` table/bullet/task items into `det`, `arch`,
@@ -212,6 +213,8 @@ class RubricEvaluation:
     verdicts: list[ItemVerdict] = field(default_factory=list)
     skipped_det_ids: list[str] = field(default_factory=list)
     ratchet_score: float = 1.0
+    min_critical_score: float | None = None
+    weakest_critical_id: str | None = None
     exit_code: int = 0
     final_l2_arch_ids: list[str] = field(default_factory=list)
     fail_fast_ids: list[str] = field(default_factory=list)
@@ -1122,12 +1125,18 @@ def evaluate_answers(
         )
 
     ratchet_score = sum(v.p_yes for v in verdicts) / len(verdicts) if verdicts else 1.0
+    arch_verdicts = [v for v in verdicts if v.category == "arch"]
+    weakest_critical = min(arch_verdicts, key=lambda v: v.p_yes) if arch_verdicts else None
+    min_critical_score = weakest_critical.p_yes if weakest_critical is not None else None
+    weakest_critical_id = weakest_critical.id if weakest_critical is not None else None
     has_blocking = bool(fail_fast_ids or escalate_flash_ids or escalate_arch_ids)
 
     return RubricEvaluation(
         verdicts=verdicts,
         skipped_det_ids=list(skipped_det_ids or []),
         ratchet_score=ratchet_score,
+        min_critical_score=min_critical_score,
+        weakest_critical_id=weakest_critical_id,
         exit_code=1 if has_blocking else 0,
         final_l2_arch_ids=final_l2_arch_ids,
         fail_fast_ids=fail_fast_ids,
@@ -1264,10 +1273,19 @@ def render_rich_report(evaluation: RubricEvaluation, spec_path: Path, model: str
         extra_lines.append(f"Warnings: {escape(' ; '.join(evaluation.warnings))}")
     extra_suffix = ("\n" + "\n".join(extra_lines)) if extra_lines else ""
 
+    min_critical_part = ""
+    if evaluation.min_critical_score is not None:
+        weakest_label = (
+            f" ({escape(evaluation.weakest_critical_id)})" if evaluation.weakest_critical_id else ""
+        )
+        min_critical_part = (
+            f" | Min Critical \\[arch]: {evaluation.min_critical_score:.3f}{weakest_label}"
+        )
+
     summary = (
         f"Spec: {escape(str(spec_path))}\n"
         f"Ratchet Mean P(yes): {evaluation.ratchet_score:.3f}"
-        f"{latency_part}{tokens_part}{skipped_part}\n"
+        f"{min_critical_part}{latency_part}{tokens_part}{skipped_part}\n"
         f"Fail-Fast: {escape(str(evaluation.fail_fast_ids or 'none'))} | "
         f"Escalate L2 Flash: {escalate_flash_part} | "
         f"Escalate L2 \\[arch]: {escalate_arch_part} | "

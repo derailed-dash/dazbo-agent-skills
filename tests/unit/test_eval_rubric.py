@@ -596,3 +596,49 @@ def test_discover_spec_file_supports_rubric_md_variants(tmp_path: Path) -> None:
     root_rubric = tmp_path / "RUBRIC.md"
     root_rubric.write_text("- **B1 [mech]**: Check passes\n", encoding="utf-8")
     assert eval_rubric.discover_spec_file(tmp_path) == root_rubric
+
+
+def test_min_critical_score_tracks_weakest_arch_assertion_separately_from_mean(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    """Track weakest `[arch]` score independently so high doc scores never mask regressions."""
+    items = [
+        eval_rubric.RubricItem(id="B2", condition="README updated", category="mech"),
+        eval_rubric.RubricItem(id="B3", condition=".env.template updated", category="mech"),
+        eval_rubric.RubricItem(id="B4", condition="Concurrency lock holds", category="arch"),
+        eval_rubric.RubricItem(id="B5", condition="Auth check enforced", category="arch"),
+    ]
+    answers: dict[str, Any] = {
+        "B2": {"noul": 0.95, "confidence": 0.95},
+        "B3": {"noul": 0.95, "confidence": 0.95},
+        "B4": {"noul": 0.92, "confidence": 0.92},
+        "B5": {"noul": 0.40, "confidence": 0.60},
+    }
+
+    evaluation = eval_rubric.evaluate_answers(items=items, answers=answers)
+    assert evaluation.ratchet_score == pytest.approx((0.95 + 0.95 + 0.92 + 0.40) / 4)
+    assert evaluation.min_critical_score == pytest.approx(0.40)
+    assert evaluation.weakest_critical_id == "B5"
+
+    eval_rubric.render_rich_report(
+        evaluation=evaluation,
+        spec_path=tmp_path / "SPEC.md",
+        model="gemini-decision-1",
+    )
+    compact = " ".join(part.strip("│ ") for part in capsys.readouterr().out.splitlines())
+    assert "Min Critical [arch]: 0.400 (B5)" in compact
+
+    mech_only = eval_rubric.evaluate_answers(
+        items=[eval_rubric.RubricItem(id="B2", condition="README updated", category="mech")],
+        answers={"B2": {"noul": 0.95, "confidence": 0.95}},
+    )
+    assert mech_only.min_critical_score is None
+    assert mech_only.weakest_critical_id is None
+
+    eval_rubric.render_rich_report(
+        evaluation=mech_only,
+        spec_path=tmp_path / "SPEC.md",
+        model="gemini-decision-1",
+    )
+    mech_compact = " ".join(part.strip("│ ") for part in capsys.readouterr().out.splitlines())
+    assert "Min Critical [arch]" not in mech_compact
