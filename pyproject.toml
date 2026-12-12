@@ -19,6 +19,9 @@ dev = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["skills/tiered-rubric-loop/scripts"]
+markers = [
+  "eval: live Gemini API behavioural skill evaluations (opt-in)",
+]
 
 [tool.ruff]
 line-length = 100

@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help install lint lint-fix fix test check clean
+.PHONY: help install lint lint-fix fix test eval check clean
 
 help: ## Show available targets and descriptions
 	@awk 'BEGIN {FS = ":.*## "; printf "\nAvailable targets:\n"} /^[a-zA-Z0-9_-]+:.*?## / {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -23,6 +23,9 @@ fix: lint-fix ## Alias for lint-fix
 
 test: ## Run offline unit test suite
 	uv run pytest tests/unit
+
+eval: ## Run opt-in live Gemini behavioural skill evaluations (requires GEMINI_API_KEY)
+	uv run pytest -m eval tests/evals
 
 check: lint test ## Run full offline static and unit test gate
 

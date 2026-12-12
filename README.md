@@ -20,6 +20,7 @@ According to [Skills.sh](https://skills.sh/), these skills have been installed:
   - [Installation Instructions](#installation-instructions)
   - [Skills Documentation](#skills-documentation)
 - [Project Structure](#project-structure)
+- [Testing & Evals](#testing--evals)
 - [Blogs](#blogs)
 
 ## What is a Skill?
@@ -38,6 +39,7 @@ Think of it as on-demand knowledge or capability, loaded by your agent as needed
 | **Fix WSL Browser Agent** | Diagnostic and remediation workflow for Antigravity's native `browser` subagent and Chrome DevTools MCP in WSL2 environments. Bridges Windows Chrome `DevToolsActivePort` into WSL2 while avoiding sandbox symlink (`ELOOP`) traps. | **Use when** the native `browser` subagent or `chrome-devtools` MCP fails to connect to Chrome in WSL2 (e.g. `Could not find DevToolsActivePort`, `ELOOP` symlink errors, or port `9222` unreachable). |
 | **Install [Gemini Code Review Action](https://github.com/derailed-dash/gemini-review-action)** | Automated setup for Dazbo's Gemini-based PR Code Review & Issue Triage action. Streamlines setup and configures secure API credentials.  <br><br>Great for any new projects where you want automated code reviews in your CI/CD pipeline. | **Use when** setting up automated Gemini-based pull request code reviews or issue triaging workflows in a GitHub repository. Offers interactive credential setup using the GitHub CLI (`gh`). |
 | **Local Code Review** | Multi-axis local code, documentation, and architecture review across any repository (GitHub, Bitbucket, GitLab, or local working tree). Supports both Diff Review Mode and Whole-Codebase Audit Mode. | **Use when** reviewing uncommitted changes, staged diffs, branches, commit ranges, or auditing an entire repository/module locally using Dazbo's Five-Axis rubric and anti-hallucination guardrails. |
+| **Migrating to Gemini 4** | Structured, live-doc-backed migration workflow for upgrading Python, TypeScript, and Google ADK repositories from legacy Gemini models (`1.5`, `2.x`, `3.x`) and `generateContent` to Gemini 4 (`gemini-4-hydrogen`, `gemini-4-neon`, `gemini-decision-1`) and the Gemini Interactions API. Covers SDK constraint resolution, `ThinkingLevel` and thought-part filtering, `temperature` removal, streaming/timeout envelopes, and sweeping stale model overrides across existing configs, CI, and Terraform. | **Use when** upgrading Gemini model strings, migrating from `google-generativeai` or `generateContent` to `google-genai`/`@google/genai` and the Interactions API, or upgrading `google-adk` to 2.x with `use_interactions_api=True`. |
 | **Organise Agent Skills** | Standardised workflow for auditing, pruning, and organising standalone and plugin-bundled agent skills in Antigravity/Gemini environments. Performs filesystem auto-discovery across standalone skills and plugins, plugin supersession and `skills.all/` parking checks, orphan pruning, and manages `skills.json` as a full inventory control panel for standalone skills to keep context token overhead lean (~30–50 active skills). | **Use when** auditing, cleaning, and de-duplicating installed standalone or plugin skills, managing bulky plugins (`config/config.json` / `skills.all/`), auto-syncing `skills.json` against disk, pruning token bloat, disabling sub-skills managed by meta-skills, or writing on-demand activation rules in `config/rules/on-demand-skills.md`, `GEMINI.md`, or `AGENTS.md`. |
 | **Tiered Rubric Loop** | A mechanism to quickly and easily drop a combined deterministic & semantic rubric-based testing & evaluation loop into your project. It provides the loop component of an agentic harness. It will automatically leverage any Spec-Driven Development (SDD) and Test-Driven Development artefacts it finds, or otherwise implement its own. <br><br>It works by first performing deterministic checks (e.g. linting and unit tests, `$0`). Next, it performs fast, low-cost Tier 1.5 calibrated semantic scoring via the Gemini Decisions API (`gemini-decision-1`, ~200 ms, 0 output tokens). Finally, it performs a full Tier 2 stateless semantic critique only for Tier 1.5 escalations, or for rubrics deemed too complex for Tier 1.5. | **Use when** running iterative implementation/refinement loops, gating PRs or complex slices against `B1`–`Bn` assertions (`SPEC.md` / `LOOPS.md`), or scoring diffs and multimodal diagrams. |
 
@@ -64,6 +66,7 @@ npx skills add https://github.com/derailed-dash/dazbo-agent-skills --skill creat
 npx skills add https://github.com/derailed-dash/dazbo-agent-skills --skill fix-wsl-browser-agent
 npx skills add https://github.com/derailed-dash/dazbo-agent-skills --skill install-gemini-code-review-action
 npx skills add https://github.com/derailed-dash/dazbo-agent-skills --skill local-code-review
+npx skills add https://github.com/derailed-dash/dazbo-agent-skills --skill migrating-to-gemini-4
 npx skills add https://github.com/derailed-dash/dazbo-agent-skills --skill organise-agent-skills
 npx skills add https://github.com/derailed-dash/dazbo-agent-skills --skill tiered-rubric-loop
 ```
@@ -102,17 +105,35 @@ dazbo-agent-skills/
 │   │   └── SKILL.md                       # Main instruction file
 │   ├── local-code-review/                 # Multi-axis local code & architecture review
 │   │   └── SKILL.md                       # Main instruction file
+│   ├── migrating-to-gemini-4/             # Gemini 4, Interactions API & ADK 2.x migration
+│   │   └── SKILL.md                       # Main instruction file
 │   ├── organise-agent-skills/             # Audits, prunes, and manages skill token overhead
 │   │   └── SKILL.md                       # Main instruction file
 │   └── tiered-rubric-loop/                # 3-tier SDD + TDD + Decisions API rubric loop
 │       ├── SKILL.md                       # Main instruction file
 │       └── scripts/                       # Calibrated Tier 1.5 evaluator
 │           └── eval_rubric.py
-├── tests/                                 # Offline unit tests for skill scripts
+├── tests/                                 # Offline unit tests and opt-in live skill evals
+│   ├── unit/                              # Deterministic static & script tests (`make check`)
+│   └── evals/                             # Opt-in live Gemini behavioural evals (`make eval`)
+├── .env.template                          # Template for optional GEMINI_API_KEY (live evals only)
 ├── AGENTS.md                              # Repository & skill authoring guidelines
-├── Makefile                               # Static checks and unit test targets (make check)
+├── Makefile                               # Static checks, unit tests, and eval targets
 ├── pyproject.toml                         # uv dev environment and linter config
+├── TESTING.md                             # Testing & skill evaluation guide
 └── README.md                              # This storefront
+```
+
+## Testing & Evals
+
+This repository splits verification into two layers (see [TESTING.md](TESTING.md) for full details):
+
+- **Offline gate (`make check`)** — Runs `codespell`, `ruff`, `pyright`, and `tests/unit/` with zero API keys (`$0`). Verifies helper scripts, strict YAML frontmatter, Markdown invariants, and `README.md` registration. Run before every commit.
+- **Opt-in live skill evals (`make eval`)** — Runs `tests/evals/` (`@pytest.mark.eval`) against **Gemini 4 Hydrogen** via the stateless Interactions API to verify that an LLM actually follows a skill's instructions and scope boundaries. Run after editing a skill's `SKILL.md` instructions:
+
+```bash
+cp .env.template .env   # add GEMINI_API_KEY (git-ignored)
+set -a && source .env && set +a && make eval
 ```
 
 ## Blogs
