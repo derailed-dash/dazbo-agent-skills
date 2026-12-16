@@ -297,7 +297,7 @@ def test_render_rich_report_escapes_markup_and_displays_tokens(
     eval_rubric.render_rich_report(
         evaluation=evaluation,
         spec_path=tmp_path / "docs" / "[spec].md",
-        model="gemini-decision-1",
+        model="gemini-decision-2",
     )
     out = capsys.readouterr().out
     compact = " ".join(part.strip("│ ") for part in out.splitlines())
@@ -497,7 +497,7 @@ def test_rate_limit_gaos_error_degrades_gracefully_with_exit_3(
     with pytest.raises(eval_rubric.DecisionsApiError) as exc_info:
         eval_rubric.call_decisions_api(
             api_key="test-key",
-            model="gemini-decision-1",
+            model="gemini-decision-2",
             decision_input="evidence",
             questions={"B2": {"type": "noul"}},
         )
@@ -623,7 +623,7 @@ def test_min_critical_score_tracks_weakest_arch_assertion_separately_from_mean(
     eval_rubric.render_rich_report(
         evaluation=evaluation,
         spec_path=tmp_path / "SPEC.md",
-        model="gemini-decision-1",
+        model="gemini-decision-2",
     )
     compact = " ".join(part.strip("│ ") for part in capsys.readouterr().out.splitlines())
     assert "Min Critical [arch]: 0.400 (B5)" in compact
@@ -638,7 +638,7 @@ def test_min_critical_score_tracks_weakest_arch_assertion_separately_from_mean(
     eval_rubric.render_rich_report(
         evaluation=mech_only,
         spec_path=tmp_path / "SPEC.md",
-        model="gemini-decision-1",
+        model="gemini-decision-2",
     )
     mech_compact = " ".join(part.strip("│ ") for part in capsys.readouterr().out.splitlines())
     assert "Min Critical [arch]" not in mech_compact

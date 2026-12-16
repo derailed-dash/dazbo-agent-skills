@@ -12,7 +12,7 @@ Purpose:
     Automates the Tier 1.5 probabilistic rubric gate inside a tiered SDD + TDD
     engineering loop. Parses numbered binary assertions (`B1`-`Bn`) from
     `SPEC.md`, `docs/SPEC.md`, or `LOOPS.md` and evaluates them in a single
-    low-latency prefill pass using `gemini-decision-1` (`client.decisions.create`
+    low-latency prefill pass using `gemini-decision-2` (`client.decisions.create`
     on `v1beta`) with zero output tokens.
 
 Value:
@@ -53,7 +53,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-DEFAULT_MODEL = "gemini-decision-1"
+DEFAULT_MODEL = "gemini-decision-2"
 DEFAULT_MAX_FILE_CHARS = 48_000
 DEFAULT_MAX_DIFF_CHARS = 60_000
 DEFAULT_MAX_EVIDENCE_CHARS = 500_000
@@ -1336,7 +1336,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=(
             "Evaluate numbered binary rubric assertions (B1-Bn) from SPEC.md/LOOPS.md "
-            "using Gemini Decisions API (gemini-decision-1)."
+            "using Gemini Decisions API (gemini-decision-2)."
         )
     )
     parser.add_argument(

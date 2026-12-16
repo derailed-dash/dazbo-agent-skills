@@ -27,7 +27,7 @@ It automatically reuses any **Spec-Driven Development (SDD)** (`docs/SPEC.md` or
 Instead of waking an expensive reasoning subagent on every single pass, or trusting a zero-thinking classifier blindly on deep security and concurrency invariants, each assertion flows through three escalating stages:
 
 1. **Tier 1 — Deterministic Checks (fast)**: Runs local linters, typecheckers, and unit tests (`make check`, `codespell`, `ruff`, `pyright`, `pytest`) first. Any failure stops the pass immediately so you never waste API calls on broken code.
-2. **Tier 1.5 — Fast Semantic Scoring (fast model, no output tokens)**: Evaluates open binary (`yes`/`no`) rubric criteria (`B1–Bn`) in a single prefill pass using the **Gemini Decisions API** (`gemini-decision-1` via [`scripts/eval_rubric.py`](scripts/eval_rubric.py)). Straightforward editorial and doc-sync checks pass immediately, while obvious omissions fail fast without waking a subagent.
+2. **Tier 1.5 — Fast Semantic Scoring (fast model, no output tokens)**: Evaluates open binary (`yes`/`no`) rubric criteria (`B1–Bn`) in a single prefill pass using the **Gemini Decisions API** (`gemini-decision-2` via [`scripts/eval_rubric.py`](scripts/eval_rubric.py)). Straightforward editorial and doc-sync checks pass immediately, while obvious omissions fail fast without waking a subagent.
 3. **Tier 2 — Stateless Semantic Critique**: Spawns a fresh, read-only reviewer subagent *only* when Tier 1.5 is uncertain ("grey zone"), or for complex architectural and security invariants (`[arch]`) that need deeper multi-file reasoning.
 
 ## Table of Contents
@@ -48,10 +48,10 @@ Instead of waking an expensive reasoning subagent on every single pass, or trust
 | Tier | Mechanism | Latency & Cost | What It Owns |
 | :--- | :--- | :--- | :--- |
 | **Tier 1 (Deterministic)** | Local linters, typecheckers, unit tests (`make check`, `codespell`, `ruff`, `pyright`, `pytest`) | Seconds, **`$0`** | Syntax, static types, formatting, and deterministic test execution. Any failure **short-circuits immediately** before Tier 1.5 or Tier 2 runs. |
-| **Tier 1.5 (Calibrated Probabilistic)** | `gemini-decision-1` via `client.decisions.create` (`v1beta`) in [`scripts/eval_rubric.py`](scripts/eval_rubric.py) | **~150–250 ms**, **`$0.10` / 1M input tokens**, **0 output / thinking tokens** | Evaluates up to 1,000 closed-ended `noul` (yes/no) assertions over a single shared diff/spec/media payload. Terminates clear mechanical passes (`PASS`), rejects obvious omissions immediately (`FAIL_FAST`), and flags uncertain items for L2. |
+| **Tier 1.5 (Calibrated Probabilistic)** | `gemini-decision-2` via `client.decisions.create` (`v1beta`) in [`scripts/eval_rubric.py`](scripts/eval_rubric.py) | **~120–170 ms**, **`$0.10` / 1M input tokens**, **0 output / thinking tokens** | Evaluates up to 1,000 closed-ended `noul` (yes/no) assertions over a single shared diff/spec/media payload. Terminates clear mechanical passes (`PASS`), rejects obvious omissions immediately (`FAIL_FAST`), and flags uncertain items for L2. |
 | **Tier 2 (Stateless Semantic Critic)** | Fresh read-only subagent (`Model: "flash"` for mechanical grey-zones; `Model: "inherit"` — or `Model: "pro"` for frontier escalation — on `[arch]` items) with zero prior coding chain-of-thought | 10–40 s, standard model tokens | Diagnoses grey-zone escalations and performs **one final L2 sign-off** on `[arch]` items after Tier 1.5 is green. |
 
-**Key safety rule**: Because `gemini-decision-1` runs in a single prefill forward pass with **zero thinking tokens** and **zero file-reading tools**, it can produce false positives on subtle logic, race conditions, or auth flaws. Therefore, Tier 1.5 is **terminal** for mechanical/editorial checks, **fail-fast** on clear omissions, and **provisional** for `[arch]` assertions.
+**Key safety rule**: Because `gemini-decision-2` runs in a single prefill forward pass with **zero thinking tokens** and **zero file-reading tools**, it can produce false positives on subtle logic, race conditions, or auth flaws. Therefore, Tier 1.5 is **terminal** for mechanical/editorial checks, **fail-fast** on clear omissions, and **provisional** for `[arch]` assertions.
 
 ---
 
@@ -151,7 +151,7 @@ uv run ~/.gemini/config/skills/tiered-rubric-loop/scripts/eval_rubric.py \
 uv run --offline ~/.gemini/config/skills/tiered-rubric-loop/scripts/eval_rubric.py --dry-run --json
 ```
 
-Default caps (`--max-file-chars 48000`, `--max-evidence-chars 500000`) fit most multi-file reviews in a single batched pass within `gemini-decision-1`'s `262k`-token window. Target files referenced by the evaluated assertions are attached ahead of general working-tree diffs, and `--targets-only` or `--only B3,B4` keeps huge PRs uncluttered. If any source relevant to a mechanical assertion is truncated, `eval_rubric.py` populates `truncated_sources` and **downgrades mechanical `PASS` to `ESCALATE_L2_FLASH`** unless `--allow-truncated-pass` is explicitly set.
+Default caps (`--max-file-chars 48000`, `--max-evidence-chars 500000`) fit most multi-file reviews in a single batched pass within `gemini-decision-2`'s `262k`-token window. Target files referenced by the evaluated assertions are attached ahead of general working-tree diffs, and `--targets-only` or `--only B3,B4` keeps huge PRs uncluttered. If any source relevant to a mechanical assertion is truncated, `eval_rubric.py` populates `truncated_sources` and **downgrades mechanical `PASS` to `ESCALATE_L2_FLASH`** unless `--allow-truncated-pass` is explicitly set.
 
 ### Exit Codes
 
@@ -219,7 +219,7 @@ Return completed run receipts concisely in the conversation (persist to disk onl
 - **Spec**: [docs/SPEC.md] (`B1`–`Bn`)
 - **Passes**: [N / 5] | **Outcome**: `Success` | `Exhausted` | `No progress` | `Blocked`
 - **Tier 1**: `make check` -> PASS
-- **Tier 1.5 Ratchet (`gemini-decision-1`)**: `0.58 -> 0.94 -> 0.98` | **Min Critical `[arch]`**: `0.92 (B3) -> 0.96 (B3)` (skipped `[det]`: `B1`)
+- **Tier 1.5 Ratchet (`gemini-decision-2`)**: `0.58 -> 0.94 -> 0.98` | **Min Critical `[arch]`**: `0.92 (B3) -> 0.96 (B3)` (skipped `[det]`: `B1`)
 - **Tier 2 (`Model: "inherit"`)**: Verified `[arch]` IDs `B3` -> PASS
 - **Remaining / Escalation**: None (or exact failing `Bi` + file:line)
 ```

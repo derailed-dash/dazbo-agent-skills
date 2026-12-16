@@ -22,7 +22,7 @@ Local linters, typecheckers, and deterministic automated tests run first. Any Ti
 
 ### Tier 1.5 — Calibrated Decision Rubric (`make rubric-dry` / `make rubric`)
 
-Evaluates non-`[det]` assertions (`B1`–`Bn` from [docs/SPEC.md](SPEC.md)) in a single zero-output-token prefill pass via `gemini-decision-1` (`eval_rubric.py`, passing e.g. `RUBRIC_ARGS="--base main"`):
+Evaluates non-`[det]` assertions (`B1`–`Bn` from [docs/SPEC.md](SPEC.md)) in a single zero-output-token prefill pass via `gemini-decision-2` (`eval_rubric.py`, passing e.g. `RUBRIC_ARGS="--base main"`):
 
 - Skips `[det]` gates already proved by Tier 1 shell exit codes.
 - Terminates clear mechanical/`[ui]` passes without spawning a subagent, and fails fast (`FAIL_FAST`) on clear omissions.

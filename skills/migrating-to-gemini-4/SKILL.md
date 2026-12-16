@@ -9,7 +9,7 @@ metadata:
 
 # Migrating to Gemini 4 & the Interactions API
 
-This skill guides an agent through a disciplined, end-to-end upgrade of an existing codebase from older Gemini models (`1.5`, `2.x`, `3.x`) and the legacy `generateContent` API to **Gemini 4** (`gemini-4-hydrogen`, `gemini-4-neon`, `gemini-decision-1`) and the **Gemini Interactions API**.
+This skill guides an agent through a disciplined, end-to-end upgrade of an existing codebase from older Gemini models (`1.5`, `2.x`, `3.x`) and the legacy `generateContent` API to **Gemini 4** (`gemini-4-hydrogen`, `gemini-4-neon`, `gemini-decision-2`) and the **Gemini Interactions API**.
 
 Rather than relying on static tables that drift over time, the workflow first queries live official documentation and package registries, audits the repository for both code and config/CI model overrides, applies battle-tested Gemini 4 and ADK 2.x behavioural fixes (thinking tokens, `temperature` removal, streaming `[DONE]` framing, and timeout envelopes), and verifies the upgrade using the repository's existing checks.
 
@@ -94,7 +94,7 @@ Before modifying dependencies or IaC, present a concise migration summary to the
 1. **Model tier mapping:**
    - **`gemini-4-hydrogen`** — Default daily driver for chat, tool-calling agents, extraction, and summaries (fast, 1M unified context, strong implicit caching).
    - **`gemini-4-neon`** — Optional per-persona or per-route override for complex multi-hop reasoning, coding, or deeply grounded synthesis where extra quality justifies higher cost.
-   - **`gemini-decision-1`** — Optional replacement *only* if the codebase already performs binary/choice/rubric classification and uses a `google-genai` version that exposes `client.decisions`.
+   - **`gemini-decision-2`** — Optional replacement *only* if the codebase already performs binary/choice/rubric classification and uses a `google-genai` version that exposes `client.decisions` (note: when upgrading from `gemini-decision-1`, `noul` spans `[0, 1]` instead of `[0.01, 0.99]`, `score` `confidence` uses clustering around `score`, and fixed thresholds should be recalibrated).
 2. **Thinking allocation:**
    - `MEDIUM` (or `HIGH`) for primary reasoning/conversational agents.
    - `LOW` for fast search, RAG, extraction, or classification sub-agents.
