@@ -187,7 +187,7 @@ The action supports four distinct reviewer personas configured via the `persona`
 | `exclude_comment_authors` | Comma-separated logins excluded from comment history (e.g. `claude[bot]`). | `''` |
 | `custom_instructions` | Inline text or path to custom review guardrails markdown file. | `'.github/review-instruction-additions.md'` |
 | `thinking_level` | Optional reasoning level (`'auto'`, `low`, `medium`, `high`, `xhigh` on `gemini-4-hydrogen`, `none`, or token budget on Gemini 3). Blank or `'auto'` lets the pre-flight router choose dynamically. | `''` |
-| `enable_preflight_router` | Run the `gemini-decision-1` pre-flight router on Gemini Developer API to route `thinking_level`, inject matched skills into Turn 2, and gate Developer Knowledge tools (skipped cleanly on Vertex AI). | `'true'` |
+| `enable_preflight_router` | Run the `gemini-decision-2` pre-flight router on the Gemini Developer API and Gemini Platform multi-region endpoints (`global`, `us`, `eu`) to route `thinking_level`, inject matched skills into Turn 2, and gate Developer Knowledge tools (skipped cleanly on single-region locations). | `'true'` |
 | `preflight_confidence_threshold` | Probability threshold in `(0.0, 1.0]` for pre-flight routing, skill injection, and confidence-safe upward fallback. | `'0.75'` |
 | `billing_labels` | Extra Cloud Billing `key=value` labels (Vertex AI / WIF only). | `''` |
 | `context_mode` | Codebase context strategy (`'auto'`, `'full'`, `'sparse'`, `'diff_only'`). | `'auto'` |
