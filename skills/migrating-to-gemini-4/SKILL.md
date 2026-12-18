@@ -1,7 +1,7 @@
 ---
 name: migrating-to-gemini-4
 description: |
-  Migrates existing Python, TypeScript, and Google ADK repositories from legacy Gemini models (1.5, 2.x, 3.x) and the classic generateContent API to Gemini 4 (Hydrogen, Neon, Decision) and the Gemini Interactions API. Use when upgrading Gemini model strings, migrating from google-generativeai or generateContent to google-genai/@google/genai and Interactions API, upgrading google-adk to 2.x with use_interactions_api=True, or sweeping stale model overrides across existing configs, CI, and Terraform. Don't use for Gemini Live API audio/video streaming (use gemini-live-api-dev), Genie 4 world models, Veo/Omni video generation, or introducing net-new evaluation harnesses and unrelated infrastructure rewrites.
+  Migrates existing Python, TypeScript, and Google ADK repositories from legacy Gemini models (1.5, 2.x, 3.x) and the classic generateContent API to Gemini Helium / Gemini 4 (Helium, Neon, Decision) and the Gemini Interactions API. Use when upgrading Gemini model strings, migrating from google-generativeai or generateContent to google-genai/@google/genai and Interactions API, upgrading google-adk to 2.x with use_interactions_api=True, or sweeping stale model overrides across existing configs, CI, and Terraform. Don't use for Gemini Live API audio/video streaming (use gemini-live-api-dev), Genie 4 world models, Veo/Omni video generation, or introducing net-new evaluation harnesses and unrelated infrastructure rewrites.
 metadata:
   author: "Dazbo (GitHub: derailed-dash)"
   repository: https://github.com/derailed-dash/dazbo-agent-skills
@@ -9,7 +9,7 @@ metadata:
 
 # Migrating to Gemini 4 & the Interactions API
 
-This skill guides an agent through a disciplined, end-to-end upgrade of an existing codebase from older Gemini models (`1.5`, `2.x`, `3.x`) and the legacy `generateContent` API to **Gemini 4** (`gemini-4-hydrogen`, `gemini-4-neon`, `gemini-decision-2`) and the **Gemini Interactions API**.
+This skill guides an agent through a disciplined, end-to-end upgrade of an existing codebase from older Gemini models (`1.5`, `2.x`, `3.x`, or `gemini-4-hydrogen`) and the legacy `generateContent` API to **Gemini Helium / Gemini 4** (`gemini-helium`, `gemini-4-neon`, `gemini-decision-2`) and the **Gemini Interactions API**.
 
 Rather than relying on static tables that drift over time, the workflow first queries live official documentation and package registries, audits the repository for both code and config/CI model overrides, applies battle-tested Gemini 4 and ADK 2.x behavioural fixes (thinking tokens, `temperature` removal, streaming `[DONE]` framing, and timeout envelopes), and verifies the upgrade using the repository's existing checks.
 
@@ -92,13 +92,13 @@ Categorise every match into four buckets:
 Before modifying dependencies or IaC, present a concise migration summary to the user and ask for confirmation on:
 
 1. **Model tier mapping:**
-   - **`gemini-4-hydrogen`** — Default daily driver for chat, tool-calling agents, extraction, and summaries (fast, 1M unified context, strong implicit caching).
+   - **`gemini-helium`** — Default fast daily driver for chat, tool-calling agents, extraction, and summaries (direct successor to `gemini-4-hydrogen` at the same \$1.50/\$7.50 pricing with >40% fewer output tokens, 1M unified context, implicit caching, and 5 thinking levels including `minimal`; note no `4` in ID, and Vertex AI `global`/`us` only at launch — retain `gemini-4-hydrogen` only if Vertex AI `eu` residency is mandatory).
    - **`gemini-4-neon`** — Optional per-persona or per-route override for complex multi-hop reasoning, coding, or deeply grounded synthesis where extra quality justifies higher cost.
    - **`gemini-decision-2`** — Optional replacement *only* if the codebase already performs binary/choice/rubric classification and uses a `google-genai` version that exposes `client.decisions` (note: when upgrading from `gemini-decision-1`, `noul` spans `[0, 1]` instead of `[0.01, 0.99]`, `score` `confidence` uses clustering around `score`, and fixed thresholds should be recalibrated).
 2. **Thinking allocation:**
    - `MEDIUM` (or `HIGH`) for primary reasoning/conversational agents.
-   - `LOW` for fast search, RAG, extraction, or classification sub-agents.
-   - Never `"minimal"` — Gemini 4 models reject `"minimal"` with HTTP `400`.
+   - `LOW` (or `MINIMAL` on `gemini-helium`) for fast search, RAG, extraction, or classification sub-agents.
+   - Never `"minimal"` on `gemini-4-*` models (`gemini-4-hydrogen`, `gemini-4-neon`, `gemini-4-carbon`) — they reject `"minimal"` with HTTP `400` (`gemini-helium` supports `"minimal"`).
 3. **Dependency changes and any existing IaC/CI model-string updates** that will require a subsequent deploy or `terraform apply`.
 
 ### Step 4: Upgrade SDKs & Dependencies
@@ -121,7 +121,7 @@ Apply the migration cleanly for each pattern present in the codebase:
 
 ```python
 interaction = client.interactions.create(
-    model="gemini-4-hydrogen",
+    model="gemini-helium",
     input=prompt,
     store=False,
     response_format=json_schema,  # omit for plain text
@@ -144,7 +144,7 @@ from google.adk.models import Gemini
 from google.genai import types
 
 model = Gemini(
-    model="gemini-4-hydrogen",
+    model="gemini-helium",
     use_interactions_api=True,
     generate_content_config=types.GenerateContentConfig(
         thinking_config=types.ThinkingConfig(
@@ -183,7 +183,7 @@ Under `use_interactions_api=True` with `ThinkingLevel.MEDIUM`, multi-hop tool ca
 
 | Symptom / Trap | Root Cause | Fix |
 | :--- | :--- | :--- |
-| HTTP `400` on `thinking_level="minimal"` | Gemini 4 Hydrogen/Neon reject `"minimal"` thinking | Use `"low"`, `"medium"`, `"high"`, or `"xhigh"` (`ThinkingLevel.LOW` / `MEDIUM`). |
+| HTTP `400` on `thinking_level="minimal"` | `gemini-4-*` (Hydrogen/Neon/Carbon) reject `"minimal"` thinking | Use `"low"`, `"medium"`, `"high"`, or `"xhigh"` on `gemini-4-*`, or upgrade to `gemini-helium` (which supports `"minimal"`). |
 | `JSONDecodeError` on structured output | Reasoning tokens consume `max_output_tokens` | Raise `max_output_tokens` (e.g. `1024`–`2048` for small JSON, higher for long outputs). |
 | Internal reasoning printed to UI | `part.thought` blocks emitted alongside answer text | Skip parts where `getattr(part, "thought", False) is True`. |
 | Premature SSE stream termination | `event.turn_complete` fires on intermediate tool turns | Emit `[DONE]` once after the event loop finishes, outside `finally:`. |

@@ -53,7 +53,7 @@ Build order: `[module-a]` -> `[module-b]`
 | :--- | :--- | :--- | :--- |
 | **Language** | [e.g. Python] | `>= 3.13` | [Toolchain e.g. `uv`] |
 | **Backend / API** | [e.g. FastAPI] | [Version / constraint] | [Contract notes] |
-| **AI SDK & Model** | [e.g. `google-genai`] | [e.g. `>= 2.30.1`, `gemini-4-hydrogen`] | [API mode / constraints] |
+| **AI SDK & Model** | [e.g. `google-genai`] | [e.g. `>= 3.8.0`, `gemini-helium`] | [API mode / constraints] |
 
 ## Operational Boundaries
 

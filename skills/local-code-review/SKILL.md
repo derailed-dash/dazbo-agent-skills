@@ -241,7 +241,7 @@ Actively identify orphaned code (both after refactors in Mode A and across modul
 3. **No Sweeping or Universal Claims**:
    - Never make universal assertions (e.g. *"all endpoints validate input"* or *"all dependencies are pinned"*) unless every single occurrence across the target scope has been verified. State precisely which files or functions were checked.
 4. **No Version or Model Downgrades**:
-   - Never suggest downgrading GitHub Actions, dependencies, or Gemini models (e.g. `actions/checkout@v7` to `@v4`, or `gemini-4-hydrogen` to `gemini-3.5-flash`), SDK versions, or language targets due to training cut-off dates. Treat newer version identifiers as valid.
+   - Never suggest downgrading GitHub Actions, dependencies, or Gemini models (e.g. `actions/checkout@v7` to `@v4`, or `gemini-helium` to `gemini-3.5-flash`), SDK versions, or language targets due to training cut-off dates. Treat newer version identifiers as valid.
 5. **No Command Substitution in Suggested Shell Commands**:
    - Avoid `$(...)` or backticks in suggested shell commands to prevent unintended command execution and keep commands prefix-matchable.
 6. **Language & Spelling**:
