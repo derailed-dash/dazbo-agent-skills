@@ -67,7 +67,7 @@ Omit `--simulate` when you are ready to persist updates.
 - **Medium Connectors**: Combines the RSS feed (latest 10 articles) with a Medium export `posts.zip` (full archive history), converting HTML posts into Markdown via `markdownify`.
 - **Dev.to Connector**: Fetches published articles and skips short boost/comment posts (`< 200` words).
 - **About Ingest**: Updates the singleton `about` document in the `content` collection.
-- **AI Enrichment**: New records without an `ai_summary` are summarised and tagged using `gemini-4-hydrogen` via `ContentEnrichmentService`.
+- **AI Enrichment**: New records without an `ai_summary` are summarised and tagged using `gemini-helium` via `ContentEnrichmentService`.
 
 ### Manual Resources YAML Schema (`manual_resources.yaml`)
 
@@ -113,7 +113,7 @@ blogs:
 ## Contributor Codebase Tour
 
 - **HTTP & SPA Origin** (`app/fast_api_app.py`): Registers `/api/*` routers, `slowapi` rate limits, `serve_spa` path-traversal protection, and server-side SEO tag injection.
-- **Agent & Hybrid Tools** (`app/agent.py`, `app/tools/`): Configures the ADK `Agent` with `gemini-4-hydrogen`, bespoke `search_portfolio`, and the Firestore MCP toolset.
+- **Agent & Hybrid Tools** (`app/agent.py`, `app/tools/`): Configures the ADK `Agent` with `gemini-helium`, bespoke `search_portfolio`, and the Firestore MCP toolset.
 - **Shared Services & Models** (`app/services/`, `app/models/`): Houses `FirestoreService[T]` generic CRUD, URL normalisation, and Pydantic schemas shared by runtime routes and `ingest.py`.
 - **Frontend SPA** (`frontend/src/`): Organised into pages, `GlassCard` / carousel UI components, Axios API interceptors (`frontend/src/services/api.ts`), and `frontend/src/hooks/useSeo.ts`.
 

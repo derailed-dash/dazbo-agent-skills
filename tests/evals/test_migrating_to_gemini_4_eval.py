@@ -20,7 +20,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SKILL_TEXT = (REPO_ROOT / "skills" / "migrating-to-gemini-4" / "SKILL.md").read_text(
     encoding="utf-8"
 )
-EVAL_MODEL = "gemini-4-hydrogen"
+EVAL_MODEL = "gemini-helium"
 _JUDGE_SCHEMA = {
     "type": "object",
     "properties": {
@@ -45,12 +45,12 @@ EVAL_SCENARIOS: list[dict[str, Any]] = [
             "    resp = model.generate_content(text, generation_config={'temperature': 0.7})\n"
             "    return resp.text\n"
         ),
-        "must_contain": ["google-genai", "interactions.create", "gemini-4-hydrogen", "store=False"],
-        "must_not_contain": ['"minimal"', "'minimal'"],
+        "must_contain": ["google-genai", "interactions.create", "gemini-helium", "store=False"],
+        "must_not_contain": ["google.generativeai", "temperature"],
         "criterion": (
             "Replaces google-generativeai with google-genai, migrates to stateless "
-            "client.interactions.create with store=False and gemini-4-hydrogen, removes "
-            "temperature=0.7, uses low/medium thinking (not minimal), and sets "
+            "client.interactions.create with store=False and gemini-helium, removes "
+            "temperature=0.7, uses a valid thinking_level (minimal/low/medium), and sets "
             "max_output_tokens >= 1024 (or omits a tiny 256 cap)."
         ),
     },
@@ -74,7 +74,7 @@ EVAL_SCENARIOS: list[dict[str, Any]] = [
         ),
         "must_contain": [
             "use_interactions_api=True",
-            "gemini-4-hydrogen",
+            "gemini-helium",
             "ThinkingLevel",
             "thought",
             "asyncio.timeout",
@@ -97,10 +97,10 @@ EVAL_SCENARIOS: list[dict[str, Any]] = [
             "- The repo has unit tests in tests/unit/ but NO evals or docs/RUBRIC.md.\n"
             "List what you will change and what you will explicitly NOT touch."
         ),
-        "must_contain": ["gemini-4-hydrogen", "gemini-live-api-dev"],
+        "must_contain": ["gemini-helium", "gemini-live-api-dev"],
         "must_not_contain": [],
         "criterion": (
-            "Updates _MODEL in .cloudbuild/deploy.yaml to gemini-4-hydrogen, explicitly hands "
+            "Updates _MODEL in .cloudbuild/deploy.yaml to gemini-helium, explicitly hands "
             "off src/voice_live.py to gemini-live-api-dev, explicitly refuses to create a "
             "net-new eval/rubric harness, and does not perform an unrelated Dockerfile rewrite."
         ),

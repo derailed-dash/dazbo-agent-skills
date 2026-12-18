@@ -47,7 +47,7 @@ Deliver the `dazbo-portfolio` web application, conversational ADK assistant, and
 | **Backend** | FastAPI + Pydantic | FastAPI + Pydantic v2 | Settings loaded via `pydantic-settings` |
 | **Frontend** | React + TypeScript + Vite | React `19.x` | Native metadata hoisting; Axios API client |
 | **Agent & AI SDK** | `google-adk`, `google-genai` | `google-genai >= 2.30.1` | Interactions API where applicable |
-| **AI Models** | Gemini 4 Flash & Embeddings | `gemini-4-hydrogen`, `gemini-embedding-2` | Used for ADK chat, enrichment summaries, and planned vector search |
+| **AI Models** | Gemini Helium & Embeddings | `gemini-helium`, `gemini-embedding-2` | Used for ADK chat, enrichment summaries, and planned vector search |
 | **Persistence** | Firestore (Native) + GCS | Managed GCP services | Firestore MCP enabled for surgical reads |
 | **Infrastructure** | Terraform + Cloud Build | Terraform `>= 1.0` | Hybrid shell (Terraform) + image deploy (Cloud Build) |
 

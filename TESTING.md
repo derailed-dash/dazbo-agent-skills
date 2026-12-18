@@ -30,11 +30,11 @@ This executes:
 
 Because a skill is an instruction set for an LLM, offline unit tests can only verify *structure* — not whether a model actually follows the instructions cleanly.
 
-The `tests/evals/` suite (`@pytest.mark.eval`) sends each skill's `SKILL.md` alongside realistic mini-repository prompts to **Gemini 4 Hydrogen** (`gemini-4-hydrogen`) via the stateless **Gemini Interactions API** (`store=False`), then grades the output using both deterministic code-block assertions and a stateless structured-JSON judge.
+The `tests/evals/` suite (`@pytest.mark.eval`) sends each skill's `SKILL.md` alongside realistic mini-repository prompts to **Gemini Helium** (`gemini-helium`) via the stateless **Gemini Interactions API** (`store=False`), then grades the output using both deterministic code-block assertions and a stateless structured-JSON judge.
 
 Currently covered scenarios (`tests/evals/test_migrating_to_gemini_4_eval.py`):
 
-- **`direct_python_sdk_migration`**: Verifies migration from `google-generativeai` + `gemini-2.5-flash` + `generate_content` + `temperature=0.7` to `google-genai` + stateless `interactions.create(store=False)` + `gemini-4-hydrogen` with valid `thinking_level` and `max_output_tokens`.
+- **`direct_python_sdk_migration`**: Verifies migration from `google-generativeai` + `gemini-2.5-flash` + `generate_content` + `temperature=0.7` to `google-genai` + stateless `interactions.create(store=False)` + `gemini-helium` with valid `thinking_level` and `max_output_tokens`.
 - **`adk_2x_and_sse_streaming_migration`**: Verifies upgrading `google-adk` to 2.x (keeping `google-genai` compatible), enabling `use_interactions_api=True`, filtering `part.thought`, replacing `HttpOptions(timeout=...)` with outer `asyncio.timeout(...)`, and moving SSE `[DONE]` out of `event.turn_complete`.
 - **`scope_boundaries_and_config_sweep`**: Verifies sweeping stale `_MODEL` overrides in existing CI configs, handing off Live API files to `gemini-live-api-dev`, and refusing to invent net-new eval/rubric harnesses or rewrite unrelated Dockerfiles.
 

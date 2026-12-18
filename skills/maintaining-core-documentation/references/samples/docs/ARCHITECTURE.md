@@ -26,7 +26,7 @@ status: "stable"
 
 | Decision | Status | Context & Rationale | Trade-offs |
 | :--- | :--- | :--- | :--- |
-| **Use Gemini (`gemini-4-hydrogen`) for LLM** | Accepted | Native multimodal capabilities, fast streaming latency, and large context window via Google ADK. | Managed external API dependency; mitigated via strict rate limiting. |
+| **Use Gemini (`gemini-helium`) for LLM** | Accepted | Native multimodal capabilities, fast streaming latency, and large context window via Google ADK. | Managed external API dependency; mitigated via strict rate limiting. |
 | **Use Google ADK for Agent Orchestration** | Accepted | Production-grade multi-turn runner, clean tool registration, and native ADK evaluation tooling. | Couples agent lifecycle to ADK runner conventions. |
 | **Unified Origin & Single Container Image** | Accepted | FastAPI serves both REST APIs and built React assets, eliminating production CORS complexity and ensuring atomic deployments. | Frontend and backend release together on every container rollout. |
 | **Vite Dev Proxy for Local Parity** | Accepted | Vite (`:5173`) proxies `/api` to FastAPI (`:8000`), mirroring single-origin routing without permissive backend CORS headers. | Requires running two local dev servers during UI development. |
@@ -112,5 +112,5 @@ The assistant combines **bespoke Python discovery tools** with the **managed Fir
 ## Key System Lifecycles
 
 1.  **Initial SPA Load & SEO Hydration**: Browser requests route -> FastAPI `serve_spa` validates path, replaces `<!-- __SEO_TAGS__ -->` with escaped route metadata, returns `index.html` -> React mounts and `useSeo` fetches `/api/seo` on subsequent client-side transitions.
-2.  **Visitor Agent Chat**: User sends prompt -> Axios posts to `/api/chat/stream` -> `slowapi` checks `5/min` quota -> ADK Runner invokes `gemini-4-hydrogen` -> agent discovers IDs via `search_portfolio`, optionally reads full bodies via Firestore MCP `get_document`, and streams SSE chunks back to UI.
+2.  **Visitor Agent Chat**: User sends prompt -> Axios posts to `/api/chat/stream` -> `slowapi` checks `5/min` quota -> ADK Runner invokes `gemini-helium` -> agent discovers IDs via `search_portfolio`, optionally reads full bodies via Firestore MCP `get_document`, and streams SSE chunks back to UI.
 3.  **Out-of-Band Ingestion**: Developer runs `ingest.py` -> migration pass normalises IDs and merges URL duplicates -> connectors fetch GitHub/Medium/Dev.to/YAML entries -> draft & short Dev.to posts filtered -> HTML converted to Markdown and enriched via Gemini -> upserted into Firestore.

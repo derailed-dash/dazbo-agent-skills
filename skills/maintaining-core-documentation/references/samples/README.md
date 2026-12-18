@@ -84,7 +84,7 @@ dazbo-portfolio/
 | :--- | :--- |
 | **Frontend** | React 19, TypeScript, Vite, Glassmorphism UI |
 | **Backend** | Python 3.13, FastAPI, Pydantic v2 |
-| **AI / Agent** | Google ADK, Gemini 4 (`gemini-4-hydrogen`), `google-genai` SDK |
+| **AI / Agent** | Google ADK, Gemini Helium (`gemini-helium`), `google-genai` SDK |
 | **Persistence** | Google Firestore (Native Mode) and Cloud Storage (GCS) |
 | **Infra / DevOps** | Terraform (IaC), Cloud Build (CI/CD), Docker, `uv` |
 | **Unified Origin** | Single FastAPI service serving both `/api/*` endpoints and the React SPA |

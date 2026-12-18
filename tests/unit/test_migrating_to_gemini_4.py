@@ -123,3 +123,4 @@ def test_audit_regex_matches_legacy_patterns() -> None:
         assert pattern.search(sample), f"Audit regex failed to match: {sample}"
 
     assert pattern.search('MODEL = "gemini-4-hydrogen"') is None
+    assert pattern.search('MODEL = "gemini-helium"') is None
