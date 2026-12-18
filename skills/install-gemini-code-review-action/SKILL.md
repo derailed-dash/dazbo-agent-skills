@@ -139,7 +139,7 @@ Check if the GitHub CLI (`gh`) is installed and authenticated by running `gh aut
 
 1. **GCP provisioning or reuse**:
    - **First-time setup**: Follow [docs/vertex-ai-wif-setup.md](https://github.com/derailed-dash/gemini-review-action/blob/main/docs/vertex-ai-wif-setup.md) to enable APIs (`aiplatform.googleapis.com`, `iam.googleapis.com`, `iamcredentials.googleapis.com`, `sts.googleapis.com`), create the Workload Identity Pool/OIDC Provider locked to `assertion.repository_owner`, and bind `roles/aiplatform.user` + `roles/iam.workloadIdentityUser` (Option A owner-wide or Option B per-repo).
-   - **Reusing an existing Option A (owner-wide) pool**: Zero `gcloud` commands needed — skip directly to setting the 5 secrets below. (For Option B per-repo pools, bind `roles/iam.workloadIdentityUser` for the new repo first.)
+   - **Reusing an existing Option A (owner-wide) pool**: Zero `gcloud` mutating commands needed. If `gcloud` is authenticated, you can auto-discover the 5 identifiers using read-only commands (after validating leaf syntax via `gcloud help`): `gcloud projects list`, `gcloud iam workload-identity-pools list`, `gcloud iam workload-identity-pools providers list`, `gcloud iam service-accounts list`, and `gcloud iam service-accounts get-iam-policy` to confirm the `attribute.repository_owner/<owner>` binding — then set the 5 secrets directly via `gh secret set` over stdin. (For Option B per-repo pools, bind `roles/iam.workloadIdentityUser` for the new repo first.)
    - **All switched repos** bill Vertex AI usage to that shared GCP project, separated per repo via automatic `repo=<owner>_<repo>` Cloud Billing labels. Always ask for explicit user permission before running any `gcloud` commands.
 2. **Set the five GitHub repository secrets over stdin** (or create them manually under **Settings** > **Secrets and variables** > **Actions**):
    ```bash
@@ -263,6 +263,7 @@ jobs:
           # Automatically checks out the head ref for PR events,
           # and pulls the PR head branch for comment-based triggers
           ref: ${{ github.event.pull_request.head.sha || format('refs/pull/{0}/head', github.event.issue.number) }}
+          persist-credentials: false
 
       - name: Run Gemini Review Action
         uses: derailed-dash/gemini-review-action@v1 # or pin to a full commit SHA
@@ -291,6 +292,11 @@ on:
 jobs:
   triage:
     runs-on: ubuntu-latest
+
+    concurrency:
+      group: gemini-triage-${{ github.event.issue.number }}
+      cancel-in-progress: true
+
     permissions:
       contents: read
       issues: write
@@ -298,6 +304,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Run Gemini Triage Action
         uses: derailed-dash/gemini-review-action@v1
@@ -353,6 +361,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || format('refs/pull/{0}/head', github.event.issue.number) }}
+          persist-credentials: false
 
       - name: Authenticate to Google Cloud via WIF
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
@@ -385,6 +394,11 @@ on:
 jobs:
   triage:
     runs-on: ubuntu-latest
+
+    concurrency:
+      group: gemini-triage-${{ github.event.issue.number }}
+      cancel-in-progress: true
+
     permissions:
       contents: read
       issues: write
@@ -393,6 +407,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Authenticate to Google Cloud via WIF
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
