@@ -28,7 +28,7 @@ This skill provides a structured workflow for installing, configuring, and upgra
 This skill MUST trigger whenever:
 - The user requests to install, configure, or upgrade `gemini-review-action` or a Gemini-based PR code review workflow.
 - The user asks for automated code reviews or issue triaging on GitHub.
-- The user asks to upgrade model versions in existing review workflows (e.g. from `gemini-3.8-flash` or `gemini-3.6-flash` to `gemini-4-hydrogen`).
+- The user asks to upgrade model versions in existing review workflows (e.g. from `gemini-4-hydrogen`, `gemini-3.8-flash`, or `gemini-3.6-flash` to `gemini-helium`).
 - The user asks to add custom reviewer personalities (such as Dazbo, Emperor Palpatine, or Rick Sanchez) or custom review guardrails (`.github/review-instruction-additions.md`) to their automated PR reviews.
 
 ## Installation & Upgrade Workflow
@@ -50,7 +50,7 @@ Before writing or modifying any GitHub workflow files, inspect the `.github/work
 
 1. **Check for existing `gemini-review-action` workflows**:
    - Inspect `.github/workflows/gemini-review.yml` or `.github/workflows/gemini-triage.yml`.
-   - Check the configured `gemini_model` parameter. If it uses an older model (e.g. `gemini-3.8-flash`, `gemini-3.6-flash`, or `gemini-3.5-flash`), inform the user and **offer to upgrade the model to `gemini-4-hydrogen`**.
+   - Check the configured `gemini_model` parameter. If it uses an older model (e.g. `gemini-4-hydrogen`, `gemini-3.8-flash`, `gemini-3.6-flash`, or `gemini-3.5-flash`), inform the user and **offer to upgrade the model to `gemini-helium`** (ensuring `GOOGLE_CLOUD_LOCATION: 'global'` when using Vertex AI WIF, as `gemini-helium` is served on `global`/`us` endpoints rather than `eu`).
    - Check if a `persona` input is specified. If missing or set to `straight`, **offer to add one of the custom reviewer personalities** (`dazbo`, `palpatine`, or `rick`).
    - Check if job-level `concurrency` is configured on the `review` job (prevents redundant billed calls on rapid bursts of commits).
    - Check if the `pull_request` trigger condition guards against external fork PRs (`github.event.pull_request.head.repo.full_name == github.repository`) so fork PRs don't fail due to missing repository secrets.
@@ -69,14 +69,14 @@ Ask the user:
    - **Both** (recommended)
 
 2. **Gemini Model**:
-   - **`gemini-4-hydrogen`** (Default & recommended — fast, cost-efficient Gemini 4 daily driver with 1M unified context, configurable `thinking_level` up to `xhigh`, native structured JSON output, and multimodal visual diffing).
-   - **Caching note**: Reliable cross-run **95% Durable Implicit Caching** on Gemini 4 (`0.05×` cached input rate, up to 24h) works via **Vertex AI WIF/ADC (`global` recommended to avoid `+10%` regional surcharges, or `'eu'`/`'us'` when data residency is required)** using the action's 3-turn `Content` prefix boundary (`User(base_sha repo + images) -> Model(ack) -> User(PR diff)`). *(Explicit Gemini 4 Cache Control with TTL launches 12 Jan 2027.)* Google AI Studio (`GEMINI_API_KEY`) provides best-effort ephemeral caching only and relies on prompt-volume controls (`context_mode`, `max_diff_full_file_bytes`, or opt-in `service_tier: 'flex'`). (Gemini 3 explicit `CachedContent` works on both AI Studio and Vertex AI.)
+   - **`gemini-helium`** (Default & recommended — fast, cost-efficient successor to `gemini-4-hydrogen` at the same \$1.50/\$7.50 pricing with >40% fewer output tokens, 1M unified context, configurable `thinking_level` from `minimal` up to `xhigh`, native structured JSON output, and multimodal visual diffing; on Vertex AI use `GOOGLE_CLOUD_LOCATION: 'global'` or `'us'`, not `'eu'`).
+   - **Caching note**: Reliable cross-run **95% Durable Implicit Caching** on Gemini Helium / Gemini 4 (`0.05×` cached input rate) works via **Vertex AI WIF/ADC (`global` recommended to avoid `+10%` regional surcharges, or `'us'` for US data residency; use `gemini-4-hydrogen` if `'eu'` residency is required)** using the action's 3-turn `Content` prefix boundary (`User(base_sha repo + images) -> Model(ack) -> User(PR diff)`). *(Explicit Cache Control with TTL launches 12 Jan 2027.)* Google AI Studio (`GEMINI_API_KEY`) provides best-effort ephemeral caching only and relies on prompt-volume controls (`context_mode`, `max_diff_full_file_bytes`, or opt-in `service_tier: 'flex'`). (Gemini 3 explicit `CachedContent` works on both AI Studio and Vertex AI.)
    - Offer model upgrade if an older model was detected in Step 1.
 
 3. **Authentication Mode**:
    - **Path A — Google AI Studio (`GEMINI_API_KEY`, default)**: Zero GCP setup and a single repository secret (`GEMINI_API_KEY`). If cost-sensitive, suggest `context_mode: 'sparse'` and/or `max_diff_full_file_bytes` since AI Studio does not guarantee cross-run Gemini 4 caching.
-   - **Path B — Vertex AI via Workload Identity Federation (`global`, or `eu`/`us` for residency)**: Keyless OIDC auth (no long-lived API keys or JSON key files), automatic Cloud Billing `billing_labels` attribution, and 24-hour Gemini 4 Durable Implicit Caching (`~95%` hits across runs). Ask whether the user already has an existing GCP WIF pool/provider/service account to reuse:
-     - If reusing an **owner-wide (Option A)** WIF pool (`attribute.repository_owner`), **zero `gcloud` commands** are needed for this repository — only collect `GCP_PROJECT_ID`, `GCP_PROJECT_NUMBER`, `GCP_SERVICE_ACCOUNT`, `WIF_POOL_ID`, `WIF_PROVIDER_ID`, and preferred Vertex AI location (`'global'` recommended for standard pricing, or `'eu'`/`'us'` for regional residency).
+   - **Path B — Vertex AI via Workload Identity Federation (`global` recommended, or `us` for US residency; `eu` requires `gemini-4-hydrogen`)**: Keyless OIDC auth (no long-lived API keys or JSON key files), automatic Cloud Billing `billing_labels` attribution, and Durable Implicit Caching (`~95%` hits across runs). Ask whether the user already has an existing GCP WIF pool/provider/service account to reuse:
+     - If reusing an **owner-wide (Option A)** WIF pool (`attribute.repository_owner`), **zero `gcloud` commands** are needed for this repository — only collect `GCP_PROJECT_ID`, `GCP_PROJECT_NUMBER`, `GCP_SERVICE_ACCOUNT`, `WIF_POOL_ID`, `WIF_PROVIDER_ID`, and preferred Vertex AI location (`'global'` recommended for standard pricing and `gemini-helium`, `'us'` for US residency, or `'eu'` with `gemini-4-hydrogen`).
      - If reusing a **per-repo (Option B)** WIF pool (`attribute.repository`), add one `roles/iam.workloadIdentityUser` IAM binding for this repo (ask for explicit approval before running `gcloud`).
      - If no WIF pool exists yet, follow [docs/vertex-ai-wif-setup.md](https://github.com/derailed-dash/gemini-review-action/blob/main/docs/vertex-ai-wif-setup.md) (and **always ask for explicit user approval before executing any `gcloud` commands**).
      - Note that all repositories reusing the same WIF pool roll their Vertex AI token charges into that single GCP project while automatic `repo=<owner>_<repo>` Cloud Billing labels separate cost per repository.
@@ -103,14 +103,14 @@ Ask the user:
 Create or update workflow files in `.github/workflows/` incorporating all chosen preferences from Step 2.
 
 Ensure the workflow specifies:
-- `gemini_model: 'gemini-4-hydrogen'`
+- `gemini_model: 'gemini-helium'`
 - `persona: '<chosen_persona>'` (e.g. `straight`, `dazbo`, `palpatine`, or `rick`)
 - `language: '<chosen_language>'` (e.g. `English (UK)`)
 - Job-level `concurrency` group keyed on the PR number (`gemini-review-${{ github.event.pull_request.number || github.event.issue.number }}`).
 - **If using Vertex AI via WIF (Path B)**:
   - Add `id-token: write` to the job's `permissions:` block.
   - Pin both `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1` and `google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0` to full commit SHAs in jobs holding `id-token: write`.
-  - Pass `GOOGLE_GENAI_USE_VERTEXAI: 'True'`, `GOOGLE_CLOUD_PROJECT: ${{ secrets.GCP_PROJECT_ID }}`, and `GOOGLE_CLOUD_LOCATION: 'global'` (or `'eu'`/`'us'` for regional data residency) under `env:`, set `thinking_level: 'low'` on `gemini-triage.yml`, and **omit `gemini_api_key`**.
+  - Pass `GOOGLE_GENAI_USE_VERTEXAI: 'True'`, `GOOGLE_CLOUD_PROJECT: ${{ secrets.GCP_PROJECT_ID }}`, and `GOOGLE_CLOUD_LOCATION: 'global'` (recommended for `gemini-helium` and standard pricing; use `'us'` for US residency, or `'eu'` with `gemini-4-hydrogen`) under `env:`, set `thinking_level: 'low'` on `gemini-triage.yml`, and **omit `gemini_api_key`**.
 
 > [!IMPORTANT]
 > **Action Input Parameters vs TOML Configuration**:
@@ -177,7 +177,7 @@ The action supports four distinct reviewer personas configured via the `persona`
 | `gemini_api_key` | API key for Google Gemini (required unless using WIF/ADC). | — |
 | `github_token` | GitHub token (`${{ secrets.GITHUB_TOKEN }}`). | — |
 | `command` | Action mode: `review` (PR review) or `triage` (Issue triage). | `'review'` |
-| `gemini_model` | Gemini model to use (recommended: `'gemini-4-hydrogen'`). | `'gemini-4-hydrogen'` |
+| `gemini_model` | Gemini model to use (recommended: `'gemini-helium'`). | `'gemini-helium'` |
 | `persona` | Reviewer persona overlay (`straight`, `dazbo`, `palpatine`, `rick`). | `'straight'` |
 | `language` | Natural language for review output (e.g. `English (UK)`, `French`). | `'English (UK)'` |
 | `timeout` | API request timeout in seconds (LLM review client enforces a 300s minimum HTTP timeout floor — raised to 600s for `service_tier: 'flex'` — and falls back to streaming on connection resets). | `'60'` |
@@ -186,7 +186,7 @@ The action supports four distinct reviewer personas configured via the `persona`
 | `resolve_addressed_threads` | Auto-resolve review threads marked addressed (requires PAT/App token). | `'false'` |
 | `exclude_comment_authors` | Comma-separated logins excluded from comment history (e.g. `claude[bot]`). | `''` |
 | `custom_instructions` | Inline text or path to custom review guardrails markdown file. | `'.github/review-instruction-additions.md'` |
-| `thinking_level` | Optional reasoning level (`'auto'`, `low`, `medium`, `high`, `xhigh` on `gemini-4-hydrogen`, `none`, or token budget on Gemini 3). Blank or `'auto'` lets the pre-flight router choose dynamically. | `''` |
+| `thinking_level` | Optional reasoning level (`'auto'`, `minimal`, `low`, `medium`, `high`, `xhigh` on `gemini-helium`, `none`, or token budget on Gemini 3). Blank or `'auto'` lets the pre-flight router choose dynamically. | `''` |
 | `enable_preflight_router` | Run the `gemini-decision-2` pre-flight router on the Gemini Developer API and Gemini Platform multi-region endpoints (`global`, `us`, `eu`) to route `thinking_level`, inject matched skills into Turn 2, and gate Developer Knowledge tools (skipped cleanly on single-region locations). | `'true'` |
 | `preflight_confidence_threshold` | Probability threshold in `(0.0, 1.0]` for pre-flight routing, skill injection, and confidence-safe upward fallback. | `'0.75'` |
 | `billing_labels` | Extra Cloud Billing `key=value` labels (Vertex AI / WIF only). | `''` |
@@ -269,7 +269,7 @@ jobs:
         with:
           gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          gemini_model: 'gemini-4-hydrogen'
+          gemini_model: 'gemini-helium'
           language: 'English (UK)'           # Optional (e.g. English (UK), French, Spanish)
           persona: 'straight'                # Optional: straight (default), dazbo, palpatine, rick
           # timeout: '60'                     # Optional API timeout in seconds
@@ -305,14 +305,14 @@ jobs:
           command: 'triage'
           gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          gemini_model: 'gemini-4-hydrogen'
+          gemini_model: 'gemini-helium'
           language: 'English (UK)'           # Optional (e.g. English (UK), French, Spanish)
           # timeout: '60'                     # Optional API timeout in seconds
 ```
 
 ### Vertex AI (WIF) PR Code Review Template (`.github/workflows/gemini-review.yml`)
 
-Use this variant when authenticating via Google Cloud Workload Identity Federation (unlocks 24-hour Gemini 4 Durable Implicit Caching on `global` or `eu`/`us`, plus Cloud Billing `billing_labels`):
+Use this variant when authenticating via Google Cloud Workload Identity Federation (unlocks 95% Durable Implicit Caching on `global` or `us` for `gemini-helium`, plus Cloud Billing `billing_labels`):
 
 ```yaml
 name: "🔎 Dazbo's Gemini Code Review"
@@ -365,10 +365,10 @@ jobs:
         env:
           GOOGLE_GENAI_USE_VERTEXAI: 'True'
           GOOGLE_CLOUD_PROJECT: ${{ secrets.GCP_PROJECT_ID }}
-          GOOGLE_CLOUD_LOCATION: 'global'    # 'global' supports Durable Implicit Caching with standard pricing; use 'eu'/'us' for data residency
+          GOOGLE_CLOUD_LOCATION: 'global'    # 'global' supports Durable Implicit Caching with standard pricing (use 'us' for US residency; 'eu' requires gemini-4-hydrogen)
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          gemini_model: 'gemini-4-hydrogen'
+          gemini_model: 'gemini-helium'
           language: 'English (UK)'           # Optional (e.g. English (UK), French, Spanish)
           persona: 'straight'                # Optional: straight (default), dazbo, palpatine, rick
 ```
@@ -409,7 +409,7 @@ jobs:
         with:
           command: 'triage'
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          gemini_model: 'gemini-4-hydrogen'
+          gemini_model: 'gemini-helium'
           thinking_level: 'low'
           language: 'English (UK)'
 ```
