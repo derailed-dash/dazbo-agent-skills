@@ -63,8 +63,8 @@ The sole shared contract is a Markdown table or bullet list of numbered binary a
 | ID | Falsifiable Condition | Verification Target |
 | :--- | :--- | :--- |
 | `B1 [det]` | Static gates (`codespell`, `ruff`, `pyright`) and offline tests exit `0` | `make check` |
-| `B2` | `.env.template` and `README.md` document every newly added variable and flag | Doc review |
-| `B3 [arch]` | Auth middleware rejects expired tokens and never retries `4xx` responses | `tests/unit/test_auth.py` |
+| `B2 [arch]` | Auth middleware rejects expired tokens and never retries `4xx` responses | `src/auth.py`, `tests/unit/test_auth.py` |
+| `B3 [docs]` | Core docs (`README.md`, `TODO.md`, `docs/*.md`) and `.env.template` match new behaviour, flags, and env vars | `README.md`, `TODO.md`, `.env.template` |
 ```
 
 Other supported rubric formats and tags:
@@ -85,8 +85,9 @@ Repo-relative file paths and local images named in `Verification Target` or inli
 
 ### Writing High-Signal `B1–Bn` Assertions
 
-- **Keep assertions atomic**: Test **one falsifiable invariant per `Bi`** rather than bundling three functions or eight files into one question—single-invariant assertions give sharp `P(yes)` separation and trigger `FAIL_FAST` accurately on regressions.
+- **Keep assertions atomic**: Test **one falsifiable invariant per `Bi`** rather than bundling three functions, a `Makefile`, and four docs into one question—single-invariant assertions give sharp `P(yes)` separation and trigger `FAIL_FAST` accurately on regressions. In practice, bundling 3–4 targets across code and docs inside one `[docs]` row causes `gemini-decision-2` to hover in the grey zone (~`0.50`–`0.55`) even when every file is correct; splitting by concern (e.g. `B7a` code/config vs `B7b` docs) cleanly restores `>= 0.95` terminal passes.
 - **Name concrete paths in `Verification Target`**: Prefer `src/auth.py, tests/unit/test_auth.py` over generic `Doc review` / `Code review` so `eval_rubric.py` auto-attaches untouched context files even in narrow working-tree diffs.
+- **Include a dedicated core-doc-sync `[docs]` assertion**: Pair with `maintaining-core-documentation` by keeping a standing `[docs]` row covering `README.md`, `TODO.md`, `docs/*.md`, and `AGENTS.md`/`GEMINI.md` (and note large doc files can trigger `truncated_sources`, which intentionally routes `[docs]` to a quick stateless Tier 2 `flash` check).
 - **Separate canonical registries from summary copy**: Don't assert identical title formatting across both machine registries (`navigation.yaml`) and summarised overview pages (`README.md`, spotlight cards) unless exact parity is truly required.
 
 ---
@@ -126,6 +127,8 @@ Track every pass around **`Observe -> Choose -> Act -> Verify -> Record -> Stop`
 Resolve `scripts/eval_rubric.py` relative to where `tiered-rubric-loop` is installed:
 - Global Antigravity path: `~/.gemini/config/skills/tiered-rubric-loop/scripts/eval_rubric.py`
 - Project-local path: `.agents/skills/tiered-rubric-loop/scripts/eval_rubric.py`
+
+`eval_rubric.py` runs via `uv run` in its own isolated script environment, so Tier 1.5 (`gemini-decision-2`) works immediately even in repositories whose runtime `.venv` is constrained to `google-genai < 3` (for example by `google-cloud-aiplatform`).
 
 In sandboxed agent runtimes that block outbound HTTPS by default, invoke `uv run` with unsandboxed network permission (`BypassSandbox: true` in Antigravity) for live API calls, or pass `--offline` for sandboxed `--dry-run` checks.
 

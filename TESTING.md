@@ -24,7 +24,7 @@ This executes:
 3. **Type checking (`uv run pyright`)** — validates Python `>= 3.12` type annotations across `skills/*/scripts` and `tests/`.
 4. **Offline unit tests (`uv run pytest tests/unit`)**:
    - `tests/unit/test_eval_rubric.py` — deterministic tests for the `tiered-rubric-loop` evaluator script.
-   - `tests/unit/test_migrating_to_gemini_4.py` — structural and invariant tests for `skills/migrating-to-gemini-4/SKILL.md` (strict YAML frontmatter, `< 500` lines, blank lines after headings, valid ToC `#anchor` links, audit regex validation, public-repo hygiene, and `README.md` registration).
+   - `tests/unit/test_migrating_to_newer_gemini.py` — structural and invariant tests for `skills/migrating-to-newer-gemini/SKILL.md` (strict YAML frontmatter, `< 500` lines, blank lines after headings, valid ToC `#anchor` links, audit regex validation, public-repo hygiene, and `README.md` registration).
 
 ## Layer 2: Opt-In Live Behavioural Evals (`make eval`)
 
@@ -32,7 +32,7 @@ Because a skill is an instruction set for an LLM, offline unit tests can only ve
 
 The `tests/evals/` suite (`@pytest.mark.eval`) sends each skill's `SKILL.md` alongside realistic mini-repository prompts to **Gemini Helium** (`gemini-helium`) via the stateless **Gemini Interactions API** (`store=False`), then grades the output using both deterministic code-block assertions and a stateless structured-JSON judge.
 
-Currently covered scenarios (`tests/evals/test_migrating_to_gemini_4_eval.py`):
+Currently covered scenarios (`tests/evals/test_migrating_to_newer_gemini_eval.py`):
 
 - **`direct_python_sdk_migration`**: Verifies migration from `google-generativeai` + `gemini-2.5-flash` + `generate_content` + `temperature=0.7` to `google-genai` + stateless `interactions.create(store=False)` + `gemini-helium` with valid `thinking_level` and `max_output_tokens`.
 - **`adk_2x_and_sse_streaming_migration`**: Verifies upgrading `google-adk` to 2.x (keeping `google-genai` compatible), enabling `use_interactions_api=True`, filtering `part.thought`, replacing `HttpOptions(timeout=...)` with outer `asyncio.timeout(...)`, and moving SSE `[DONE]` out of `event.turn_complete`.

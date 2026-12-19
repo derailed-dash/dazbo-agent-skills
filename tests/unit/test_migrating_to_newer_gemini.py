@@ -1,4 +1,4 @@
-"""Offline structural and invariant tests for the migrating-to-gemini-4 skill."""
+"""Offline structural and invariant tests for the migrating-to-newer-gemini skill."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SKILL_PATH = REPO_ROOT / "skills" / "migrating-to-gemini-4" / "SKILL.md"
+SKILL_PATH = REPO_ROOT / "skills" / "migrating-to-newer-gemini" / "SKILL.md"
 README_PATH = REPO_ROOT / "README.md"
 
 
@@ -24,7 +24,7 @@ def test_skill_frontmatter_and_length() -> None:
     end_idx = lines.index("---", 1)
     frontmatter = "\n".join(lines[1:end_idx])
 
-    assert "name: migrating-to-gemini-4" in frontmatter
+    assert "name: migrating-to-newer-gemini" in frontmatter
     assert "Use when" in frontmatter
     assert "Don't use" in frontmatter
     assert 'author: "Dazbo (GitHub: derailed-dash)"' in frontmatter
@@ -85,6 +85,8 @@ def test_skill_covers_adk2_packages_and_scope_boundaries() -> None:
         'getattr(part, "thought", False)',
         "asyncio.timeout",
         "Runner.run_async",
+        "ContextCacheConfig",
+        "google-cloud-aiplatform",
         "No net-new evals or rubrics",
         "gemini-live-api-dev",
     ]
@@ -94,9 +96,9 @@ def test_skill_covers_adk2_packages_and_scope_boundaries() -> None:
 
 def test_readme_registers_skill_in_all_sections() -> None:
     readme = README_PATH.read_text(encoding="utf-8")
-    assert "| **Migrating to Gemini 4** |" in readme
-    assert "--skill migrating-to-gemini-4" in readme
-    assert "├── migrating-to-gemini-4/" in readme
+    assert "| **Migrating to Newer Gemini** |" in readme
+    assert "--skill migrating-to-newer-gemini" in readme
+    assert "├── migrating-to-newer-gemini/" in readme
 
 
 def test_audit_regex_matches_legacy_patterns() -> None:
@@ -107,6 +109,7 @@ def test_audit_regex_matches_legacy_patterns() -> None:
 
     should_match = [
         'MODEL = "gemini-2.5-flash"',
+        'MODEL = "gemini-3-flash-preview"',
         'MODEL = "gemini-3.8-flash"',
         "import google-generativeai",
         '"@google/generative-ai": "^0.21.0"',

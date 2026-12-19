@@ -1,4 +1,4 @@
-"""Opt-in live behavioural evaluations for the migrating-to-gemini-4 skill.
+"""Opt-in live behavioural evaluations for the migrating-to-newer-gemini skill.
 
 Run explicitly via:
     make eval
@@ -17,7 +17,7 @@ import pytest
 from google import genai
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SKILL_TEXT = (REPO_ROOT / "skills" / "migrating-to-gemini-4" / "SKILL.md").read_text(
+SKILL_TEXT = (REPO_ROOT / "skills" / "migrating-to-newer-gemini" / "SKILL.md").read_text(
     encoding="utf-8"
 )
 EVAL_MODEL = "gemini-helium"
@@ -152,7 +152,7 @@ def _judge_response(
 
 @pytest.mark.eval
 @pytest.mark.parametrize("scenario", EVAL_SCENARIOS, ids=lambda s: s["id"])
-def test_migrating_to_gemini_4_behaviour(scenario: dict[str, Any]) -> None:
+def test_migrating_to_newer_gemini_behaviour(scenario: dict[str, Any]) -> None:
     api_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
     if not api_key:
         pytest.skip("GEMINI_API_KEY / GOOGLE_API_KEY not set for live evals")
