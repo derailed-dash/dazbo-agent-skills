@@ -94,13 +94,14 @@ Categorise every match into four buckets:
 Before modifying dependencies or IaC, present a concise migration summary grounded in Step 1's live model catalogue and ask for confirmation on:
 
 1. **Model tier mapping (current Gemini Helium / Gemini 4 baseline — always verify against Step 1 live docs):**
-   - **`gemini-helium`** — Default fast daily driver for chat, tool-calling agents, extraction, and summaries (direct successor to `gemini-4-hydrogen` at the same \$1.50/\$7.50 pricing with >40% fewer output tokens, 1M unified context, implicit caching, and 5 thinking levels including `minimal`; note no `4` in ID, and `global`/`us` only at launch — retain `gemini-4-hydrogen` only if `eu` residency is mandatory).
+   - **`gemini-helium`** — Default fast daily driver for chat, tool-calling agents, extraction, and summaries (direct successor to `gemini-4-hydrogen` at the same `$1.50`/`$7.50` pricing with >40% fewer output tokens, 1M unified context, implicit caching, and 5 thinking levels including `minimal`; note no `4` in ID, and `global`/`us` only at launch — retain `gemini-4-hydrogen` only if `eu` residency is mandatory).
    - **`gemini-4-neon`** — Smart/reasoning tier for complex multi-hop reasoning, coding, or deeply grounded synthesis where extra quality justifies higher cost.
-   - **`gemini-decision-2`** — Optional replacement *only* if the codebase already performs binary/choice/rubric classification, runs on the Gemini Developer API (not currently served on Google Cloud IAM/Agent Platform), and uses a `google-genai` version (`>= 3.2.0`) that exposes `client.decisions`. (When upgrading from `gemini-decision-1`, `noul` spans `[0, 1]` instead of `[0.01, 0.99]`, `score` `confidence` uses clustering around `score`, and fixed thresholds must be recalibrated.)
+   - **`gemini-decision-2`** — Optional replacement *only* if the codebase already performs binary/choice/rubric classification and uses a `google-genai` version (`>= 3.2.0`) that exposes `client.decisions`. It is available on both the Gemini Developer API and **Gemini Platform** (`global`, `us`, `eu`, Preview) over Google Cloud IAM / WIF — omit `api_version` on `client.decisions.create(...)` when `vertexai=True` so the SDK preserves the `/projects/{project}/locations/{location}` path prefix. *(In runtimes where `google-cloud-aiplatform` still pins `google-genai<3.0.0`, `client.decisions` stays blocked in-process, though it can run out-of-band in isolated `uv run` scripts such as `eval_rubric.py`.)* When upgrading from `gemini-decision-1`, `noul` spans `[0, 1]` instead of `[0.01, 0.99]`, `score` `confidence` uses clustering around `score`, and fixed thresholds must be recalibrated.
 2. **Thinking allocation:**
    - `MEDIUM` (or `HIGH`) for primary reasoning/analytical agents.
    - `LOW` (or `MINIMAL` on `gemini-helium`) for fast routing, search, RAG, extraction, or classification sub-agents.
    - Never `"minimal"` on `gemini-4-*` models (`gemini-4-hydrogen`, `gemini-4-neon`, `gemini-4-carbon`) — they reject `"minimal"` with HTTP `400` (`gemini-helium` supports `"minimal"`).
+   - For repos that already drive model selection via `.env` / Terraform / CI, consider externalising `MODEL_THINKING_LEVEL` / `FAST_MODEL_THINKING_LEVEL` alongside `MODEL` / `FAST_MODEL`, backed by a shared validation helper that accepts a per-tier `default` (so a blank/unset env var never silently downgrades reasoning agents to `LOW`) — and add Terraform `validation` blocks on the thinking-level variables to catch typos at `terraform plan` time.
 3. **Dependency changes and any existing IaC/CI model-string updates** that will require a subsequent deploy or `terraform apply`.
 
 ### Step 4: Upgrade SDKs & Dependencies
@@ -165,6 +166,7 @@ agent = Agent(
 - **Remove explicit `App(context_cache_config=ContextCacheConfig(...))`:** Newer Gemini 4 / Helium models use **implicit caching only** (95% hit discount automatically starting at 4,096 tokens); explicit `cachedContents` is unsupported.
 - Use `ThinkingLevel.LOW` for sub-agents that only perform routing, search, or RAG retrieval.
 - Filter thought parts out of streamed responses and caches (`if getattr(part, "thought", False) is True: continue`) so internal reasoning never leaks into user-facing text.
+- **Check `mode="task"` subagents under `google-adk 2.17.1`:** With `use_interactions_api=True`, turn 2+ sets `previous_interaction_id`, routing `_get_current_turn_contents()` inside `isolation_scope` where it returns `[]` and silently drops every tool response (tracked upstream in [`google/adk-python#8644`](https://github.com/google/adk-python/issues/8644) / PR `#8645`). Always verify multi-turn `mode="task"` subagents with live tool-calling evals; keep `use_interactions_api=False` on `mode="task"` subagents until the upstream fix ships (while keeping `use_interactions_api=True` on `root_agent`, `single_turn` subagents, and direct `client.interactions.create` calls).
 - Preserve existing API backend flags (for example, keep `GOOGLE_GENAI_USE_VERTEXAI=False` if the application uses Gemini Developer API File Search Stores that require it).
 
 #### Streaming, Timeouts & Multi-Turn Tool Loops
@@ -183,6 +185,7 @@ Under `use_interactions_api=True` with `ThinkingLevel.MEDIUM`, multi-hop tool ca
    - Update mocks targeting `generate_content` to target `interactions.create`.
    - In ADK 2.x, `Runner._run_node_async` bypasses `Agent.run_async` / `LlmAgent.run_async` — update integration mocks to target `Runner.run_async` or `Gemini.generate_content_async`.
    - Update model-name and config assertions (verifying target model IDs, `use_interactions_api=True`, `ThinkingLevel`, removal of `ContextCacheConfig`, and absence of `temperature`).
+   - Add unit tests confirming `part.thought` parts (`thought=True`) are excluded from **both** cached responses and SSE/streaming output.
 3. **Run the repository's existing verification gate:**
    - Run the project's configured linter, type-checker (prefer non-incremental checks such as `mypy --no-incremental` / `pyright` to catch stale cache issues), and unit/integration test suites.
    - Report all changes clearly, call out any Terraform/CI triggers that need re-applying, and pause before committing or pushing.
@@ -198,6 +201,7 @@ Under `use_interactions_api=True` with `ThinkingLevel.MEDIUM`, multi-hop tool ca
 | Internal reasoning printed to UI or saved in cache | `part.thought` blocks emitted alongside answer text | Skip parts where `getattr(part, "thought", False) is True`. |
 | Premature SSE stream termination | `event.turn_complete` fires on intermediate tool turns | Emit `[DONE]` once after the event loop finishes, outside `finally:`. |
 | Hanging agent stream despite `HttpOptions.timeout` | ADK Interactions adapter ignores `HttpOptions.timeout` | Wrap `runner.run_async(...)` in `asyncio.timeout(...)` and add client abort timeout. |
+| `google-adk 2.17.1` `mode="task"` subagents claim tools returned no data | `_get_current_turn_contents()` returns `[]` inside `isolation_scope` when `previous_interaction_id` is set (`google/adk-python#8644`, fix pending in PR `#8645`) | Keep `use_interactions_api=False` on `mode="task"` subagents until upstream merges the fix; keep `use_interactions_api=True` on `root_agent`, `single_turn` subagents, and direct `client.interactions.create` calls. |
 | Dependency resolver conflict on `google-genai>=3` | `google-cloud-aiplatform` 2.13+ still pins `google-genai<3.0.0` (even though `google-adk` 2.17+ allows `<4`) | Pin `google-genai` within the tightest workspace bound (`>=2.34.0,<3.0.0`). |
 | `ImportError` on MCP tools after ADK upgrade | ADK 2.15+ moved `mcp` into optional `[mcp]` extra | Declare `google-adk[mcp]` in dependencies. |
 | `gemini_search_docs(..., scope="migration")` returns 0 hits | Migration guides are language-agnostic | Omit the `language` filter when searching `scope="migration"`. |
