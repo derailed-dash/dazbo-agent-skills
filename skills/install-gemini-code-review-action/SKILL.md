@@ -193,7 +193,7 @@ The action supports four distinct reviewer personas configured via the `persona`
 | `context_mode` | Codebase context strategy (`'auto'`, `'full'`, `'sparse'`, `'diff_only'`). | `'auto'` |
 | `max_context_bytes` | Repository text byte threshold before `'auto'` switches from Full to Sparse Mode (1.5 MB). | `'1536000'` |
 | `max_diff_full_file_bytes` | Aggregate byte ceiling across `Full Current File Content` blocks via water-fill capping (`'0'` omits full copies). | `'262144'` |
-| `attach_markdown_images` | Markdown-linked image attachment scope (`'all'`, `'core'`, `'diff'`, or `'none'`). | `'all'` |
+| `attach_markdown_images` | Markdown-linked image attachment scope (`'core'`, `'all'`, `'diff'`, or `'none'`). | `'core'` |
 | `service_tier` | AI Studio inference tier (`'standard'` default, or `'flex'` for 50% off tokens with 1–15 min latency; ignored on Vertex AI). | `'standard'` |
 | `service_tier_fallback` | Automatically fall back to `'standard'` after bounded retries if Flex capacity sheds (`503`/`429`). | `'true'` |
 | `extra_context_files` | Comma-separated static files always attached to codebase context. | `''` |
