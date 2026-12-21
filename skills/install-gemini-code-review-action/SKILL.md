@@ -191,7 +191,7 @@ The action supports four distinct reviewer personas configured via the `persona`
 | `preflight_confidence_threshold` | Probability threshold in `(0.0, 1.0]` for pre-flight routing, skill injection, and confidence-safe upward fallback. | `'0.75'` |
 | `billing_labels` | Extra Cloud Billing `key=value` labels (Vertex AI / WIF only). | `''` |
 | `context_mode` | Codebase context strategy (`'auto'`, `'full'`, `'sparse'`, `'diff_only'`). | `'auto'` |
-| `max_context_bytes` | Repository text byte threshold before `'auto'` switches from Full to Sparse Mode (1.5 MB). | `'1536000'` |
+| `max_context_bytes` | Repository text byte threshold before `'auto'` switches from Full to Sparse Mode (1 MB). | `'1048576'` |
 | `max_diff_full_file_bytes` | Aggregate byte ceiling across `Full Current File Content` blocks via water-fill capping (`'0'` omits full copies). | `'262144'` |
 | `attach_markdown_images` | Markdown-linked image attachment scope (`'core'`, `'all'`, `'diff'`, or `'none'`). | `'core'` |
 | `service_tier` | AI Studio inference tier (`'standard'` default, or `'flex'` for 50% off tokens with 1–15 min latency; ignored on Vertex AI). | `'standard'` |
