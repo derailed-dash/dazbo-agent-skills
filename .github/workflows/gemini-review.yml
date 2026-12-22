@@ -2,6 +2,7 @@ name: "🔎 Dazbo's Gemini Code Review"
 
 on:
   pull_request:
+    types: [opened, ready_for_review, reopened]
     branches:
       - main
     # Optional: restrict trigger paths (supports inclusions & exclusions)
